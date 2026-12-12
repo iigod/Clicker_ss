@@ -1,176 +1,145 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pixel Clicker</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Генератор картинок</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #111318;
+      color: #f3f4f6;
+    }
+    .card {
+      width: 100%;
+      max-width: 680px;
+      background: #1a1e26;
+      border: 1px solid #2b313d;
+      border-radius: 16px;
+      padding: 20px;
+      display: grid;
+      gap: 14px;
+    }
+    textarea, select, button {
+      font: inherit;
+      border-radius: 10px;
+      border: 1px solid #343b49;
+      background: #12151c;
+      color: #f3f4f6;
+      padding: 10px 12px;
+    }
+    textarea { min-height: 84px; resize: vertical; }
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .row select { flex: 1; min-width: 140px; }
+    button {
+      background: #4f46e5;
+      border-color: #4f46e5;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    .preview {
+      min-height: 260px;
+      border-radius: 12px;
+      background: #12151c;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      padding: 10px;
+      text-align: center;
+      color: #9ca3af;
+    }
+    .preview img {
+      max-width: 100%;
+      border-radius: 8px;
+      display: none;
+    }
+    a.download {
+      display: none;
+      text-align: center;
+      color: #a5b4fc;
+      text-decoration: none;
+      font-weight: 500;
+    }
+  </style>
 </head>
 <body>
-    <!-- Основной интерфейс -->
-    <div class="container">
-        <div class="header">
-            <h1 class="pixel-title">🎮 Pixel Clicker</h1>
-            <div class="user-info" id="user-info"></div>
-        </div>
-        
-        <!-- Гифка над кнопкой -->
-        <div class="animation-container">
-            <img src="https://media.giphy.com/media/l0HlSF6p95QkP5WX6/giphy.gif" alt="Click Animation" class="click-animation" id="click-animation">
-        </div>
+  <main class="card">
+    <h1 style="margin:0; font-size:20px;">Генератор картинок</h1>
 
-        <div class="counter-section">
-            <div class="score" id="score">0</div>
-        <button class="click-btn pixel-button" id="click-btn">🎯 КЛИКНИ МЕНЯ!</button>
-            <div class="stats">
-                <p>📊 Кликов в секунду: <span id="cps">0</span></p>
-                <p>💪 Сила клика: <span id="power">1</span></p>
-                <p>⭐ Уровень: <span id="level">1</span></p>
-                <p class="background-info" id="background-info">⚡ Фоновая работа: <span id="background-earned">0</span> кликов</p>
-            </div>
-        </div>
+    <textarea id="prompt" placeholder="Опишите картинку (лучше на английском), например: ginger cat in a spacesuit on Mars, cinematic lighting"></textarea>
 
-        <!-- Прогресс-бар для целей -->
-        <div class="progress-section">
-            <h3>🎯 Цели на сегодня</h3>
-            <div class="progress-bars">
-                <div class="progress-item">
-                    <span>🚀 Следующий буст: <span id="next-boost-target">100</span> кликов</span>
-                    <div class="progress-bar">
-                        <div class="progress-fill" id="boost-progress"></div>
-                    </div>
-                </div>
-                <div class="progress-item">
-                    <span>🏆 Следующее достижение: <span id="next-achievement-target">10</span> кликов</span>
-                    <div class="progress-bar">
-                        <div class="progress-fill" id="achievement-progress"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="shop">
-            <h2>🛍️ Магазин улучшений</h2>
-            <div class="upgrades">
-                <div class="upgrade-item pixel-card">
-                    <button class="upgrade-btn pixel-button" onclick="buyUpgrade('power')">
-                        <span class="upgrade-icon">💪</span>
-                        <span class="upgrade-text">Усилитель клика</span>
-                        <span class="upgrade-desc">+1 к силе клика</span>
-                        <span class="price">💰 Цена: <span id="power-cost">10</span> кликов</span>
-                    </button>
-                </div>
-                <div class="upgrade-item pixel-card">
-                    <button class="upgrade-btn pixel-button" id="auto-clicker-btn" onclick="toggleAutoClicker()">
-                        <span class="upgrade-icon">⚡</span>
-                        <span class="upgrade-text">Автокликер</span>
-                        <span class="upgrade-desc" id="auto-desc">+1 клик/сек</span>
-                        <span class="price">💰 Цена: <span id="auto-cost">30</span> кликов</span>
-                        <span class="auto-status" id="auto-status">🔴 Выкл</span>
-                    </button>
-                </div>
-                <div class="upgrade-item pixel-card">
-                    <button class="upgrade-btn pixel-button" onclick="buyUpgrade('mega')">
-                        <span class="upgrade-icon">🌟</span>
-                        <span class="upgrade-text">Мега-буст</span>
-                        <span class="upgrade-desc">x2 вся сила</span>
-                        <span class="price">💰 Цена: <span id="mega-cost">100</span> кликов</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- НОВЫЕ БУСТЫ -->
-        <div class="boosts-section">
-            <h2>🚀 Мощные бусты</h2>
-            <div class="boosts-grid">
-                <div class="boost-item pixel-card">
-                    <button class="boost-btn pixel-button" onclick="buyBoost('critical')">
-                        <span class="boost-icon">🎯</span>
-                        <span class="boost-name">Критический удар</span>
-                        <span class="boost-desc">Шанс 10% на x3 урон</span>
-                        <span class="boost-price">🎫 50 кликов</span>
-                    </button>
-                </div>
-                <div class="boost-item pixel-card">
-                    <button class="boost-btn pixel-button" onclick="buyBoost('timewarp')">
-                        <span class="boost-icon">⏰</span>
-                        <span class="boost-name">Искажение времени</span>
-                        <span class="boost-desc">x2 скорость на 30 сек</span>
-                        <span class="boost-price">🎫 80 кликов</span>
-                    </button>
-                </div>
-                <div class="boost-item pixel-card">
-                    <button class="boost-btn pixel-button" onclick="buyBoost('golden')">
-                        <span class="boost-icon">🏆</span>
-                        <span class="boost-name">Золотой клик</span>
-                        <span class="boost-desc">След. 10 кликов x5</span>
-                        <span class="boost-price">🎫 120 кликов</span>
-                    </button>
-                </div>
-                <div class="boost-item pixel-card">
-                    <button class="boost-btn pixel-button" onclick="buyBoost('rainbow')">
-                        <span class="boost-icon">🌈</span>
-                        <span class="boost-name">Радужная магия</span>
-                        <span class="boost-desc">Все бусты x1.5 на 1 мин</span>
-                        <span class="boost-price">🎫 200 кликов</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <div class="achievements">
-            <h2>🏆 Достижения</h2>
-            <div class="achievements-grid" id="achievements-grid">
-                <!-- Достижения будут добавляться здесь -->
-            </div>
-        </div>
-
-        <div class="leaderboard">
-            <h2>👥 Таблица лидеров</h2>
-            <div class="leaderboard-header">
-                <span>Игрок</span>
-                <span>Очки</span>
-                <span>Уровень</span>
-            </div>
-            <div id="leaderboard-list">
-                <!-- Лидерборд будет здесь -->
-            </div>
-        </div>
+    <div class="row">
+      <select id="size">
+        <option value="1024x1024">Квадрат (1024×1024)</option>
+        <option value="1280x720">Горизонтальная (1280×720)</option>
+        <option value="720x1280">Вертикальная (720×1280)</option>
+      </select>
+      <button id="generateBtn">Сгенерировать</button>
     </div>
 
-    <!-- Модальное окно для достижений -->
-    <div id="achievement-popup" class="popup hidden">
-        <div class="popup-content pixel-card">
-            <span class="close-popup">&times;</span>
-            <h3>🎉 Новое достижение!</h3>
-            <div id="popup-achievement-content"></div>
-        </div>
+    <div class="preview">
+      <span id="status">Введите описание и нажмите «Сгенерировать»</span>
+      <img id="result" alt="Сгенерированное изображение" />
     </div>
 
-    <!-- Модальное окно для фонового заработка -->
-    <div id="background-popup" class="popup hidden">
-        <div class="popup-content pixel-card">
-            <span class="close-popup" onclick="closeBackgroundPopup()">&times;</span>
-            <h3>💰 Фоновый заработок!</h3>
-            <div id="background-popup-content">
-                <p>Пока вы отсутствовали, ваш автокликер заработал:</p>
-                <div class="background-earned-amount" id="background-earned-amount">0 кликов</div>
-                <p class="background-note">💡 Автокликер работает на 25% эффективности когда приложение закрыто</p>
-            </div>
-        </div>
-    </div>
+    <a id="downloadLink" class="download" target="_blank" rel="noopener">Открыть / сохранить оригинал</a>
+  </main>
 
-    <!-- Уведомление о возвращении -->
-    <div id="notification-popup" class="popup hidden">
-        <div class="popup-content pixel-card">
-            <h3>⏰ Время кликать!</h3>
-            <p>Ваш автокликер соскучился! Вернитесь в игру за новыми достижениями! 🎮</p>
-            <button class="pixel-button" onclick="closeNotification()">Понятно!</button>
-        </div>
-    </div>
+  <script>
+    const promptEl = document.getElementById('prompt');
+    const sizeEl = document.getElementById('size');
+    const btn = document.getElementById('generateBtn');
+    const statusEl = document.getElementById('status');
+    const imgEl = document.getElementById('result');
+    const downloadEl = document.getElementById('downloadLink');
 
-    <script src="script.js"></script>
+    btn.addEventListener('click', () => {
+      const text = promptEl.value.trim();
+      if (!text) {
+        statusEl.textContent = 'Сначала введите описание картинки.';
+        statusEl.style.display = 'inline';
+        imgEl.style.display = 'none';
+        downloadEl.style.display = 'none';
+        return;
+      }
+
+      const [width, height] = sizeEl.value.split('x');
+      const seed = Math.floor(Math.random() * 1_000_000);
+      const url = `https://pollinations.ai{encodeURIComponent(text)}?width=${width}&height=${height}&seed=${seed}&nologo=true`;
+
+      btn.disabled = true;
+      statusEl.textContent = 'Генерирую изображение...';
+      statusEl.style.display = 'inline';
+      imgEl.style.display = 'none';
+      downloadEl.style.display = 'none';
+
+      imgEl.onload = () => {
+        btn.disabled = false;
+        statusEl.style.display = 'none';
+        imgEl.style.display = 'block';
+        downloadEl.href = url;
+        downloadEl.style.display = 'inline';
+      };
+
+      imgEl.onerror = () => {
+        btn.disabled = false;
+        statusEl.textContent = 'Не удалось загрузить картинку. Попробуйте еще раз или смените сеть.';
+        statusEl.style.display = 'inline';
+      };
+
+      imgEl.src = url;
+    });
+  </script>
 </body>
 </html>
